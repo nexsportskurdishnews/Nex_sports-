@@ -1,2 +1,1 @@
-# Nex_sports-
-هێزیی نوێی میدیایی کوردی
+NEX SPORTS — Lime & Black Kurdish football media website. See README-KU.txt for deployment instructions.

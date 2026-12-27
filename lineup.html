@@ -1,0 +1,39 @@
+<!doctype html><html lang="ku" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080a08"><meta name="description" content="NEX SPORTS — هێزی نوێی میدیای کوردی؛ یارییەکان، خولەکان و پەخشی ڕاستەوخۆ."><title>پێکهاتە | NEX SPORTS</title><link rel="stylesheet" href="style.css?v=16"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"></head><body><div class="topline"><div class="wrap"><span>⚡ NEX SPORTS — هێزی نوێی میدیای کوردی</span><span>THE NEW POWER OF KURDISH MEDIA</span></div></div><header class="header"><div class="wrap nav"><a class="brand" href="index.html"><span class="brand-mark">N</span><span style="color:#f6f8ef">NEX <span>SPORTS</span></span></a><button class="menu" id="menuBtn" aria-label="کردنەوەی لیست">☰</button><nav id="nav"><a href="index.html">سەرەتا</a><a href="live.html">بەشەکان</a><a href="matches.html">یارییەکان</a><a href="tables.html">خولەکان</a><a href="lineup.html">پێکهاتە</a><a href="history.html">مێژوو</a><a href="social.html">تۆڕەکان</a></nav></div></header><main class="wrap"><div class="page-title"><h1>پێکهاتەی <span class="lime">یانەکان</span></h1><p>خول و یانە هەڵبژێرە.</p></div><div id="leagues" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div><div id="clubs" style="display:flex;flex-wrap:wrap;gap:8px"></div><h2 class="group-title" id="club" dir="auto"></h2><div class="pitch" id="pitch"></div><div id="squad"></div></main><footer class="footer"><div class="wrap footer-inner"><strong>NEX SPORTS — هێزی نوێی میدیای کوردی</strong><span>© <span id="year"></span> NEX SPORTS · هەموو مافەکان پارێزراون</span></div></footer><script src="data.js?v=16"></script><script src="app.js?v=16"></script><script src="lineups.js?v=16"></script><script>
+const $=i=>document.getElementById(i),pitch=$('pitch');
+const API='https://site.api.espn.com/apis/site/v2/sports/soccer/';
+const LEAGUES=[['esp.1','لالیگا'],['eng.1','پرێمەرلیگ'],['ita.1','سێریا ئەی'],['ger.1','بۆندسلیگا'],['fra.1','لیگی فەرەنسا']];
+const esc=v=>String(v??'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
+const msg=t=>pitch.innerHTML=`<div class="empty" dir="rtl">${esc(t)}</div>`;
+const ymd=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10).replace(/-/g,'');
+let pick=0,cache={};
+function draw(rows){pitch.innerHTML=rows.filter(r=>r.length).map(r=>'<div class="line">'+r.map(([no,name,flag,img])=>`<figure><span>${esc(no)}${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:''}</span><figcaption dir="auto">${esc(no)} ${esc(name)} ${flag||''}</figcaption></figure>`).join('')+'</div>').join('')}
+const active=(box,b)=>[...$(box).children].forEach(x=>x.classList.toggle('active',x===b));
+function button(box,text,fn){const b=document.createElement('button');b.className='filter';b.textContent=text;b.onclick=()=>{active(box,b);fn()};$(box).append(b);return b}
+async function club(lg,t){const me=++pick;$('club').textContent=t.displayName;
+ squad(lg,t,me);
+ const own=CLUBS.find(c=>c.name===t.displayName&&c.rows.length);
+ if(own){$('club').textContent=(own.ku||own.name)+' · \u2066'+own.formation+'\u2069';if(!t.id||isNaN(t.id))$('squad').innerHTML='';return draw(own.rows)}
+ msg('بار دەکرێت...');
+ try{cache[lg]=cache[lg]||(await get(`${API}${lg}/scoreboard?dates=${ymd(-60)}-${ymd(1)}&limit=300`)).events||[];
+  const games=cache[lg].filter(e=>e.status?.type?.state!=='pre'&&e.competitions[0].competitors.some(c=>c.team.id===t.id)).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  for(const g of games.slice(0,3)){const d=await get(`${API}${lg}/summary?event=${g.id}`);if(me!==pick)return;
+   const r=(d.rosters||[]).find(x=>x.team?.id===t.id),xi=(r?.roster||[]).filter(p=>p.starter);if(!xi.length)continue;
+   const rows=[[],[],[],[]],side=a=>/^L|-L/.test(a)?0:/^R|-R/.test(a)?2:1;
+   xi.map(p=>[p,p.position?.abbreviation||'']).sort((a,b)=>side(a[1])-side(b[1])).forEach(([p,a])=>rows[a==='G'?0:/B|CD|^D$|SW/.test(a)?1:/M/.test(a)?2:3].push([p.jersey,p.athlete?.displayName,'',p.athlete?.headshot?.href]));
+   $('club').textContent+=(r.formation?' · '+r.formation:'')+' · '+new Date(g.date).toLocaleDateString('en-GB');return draw(rows)}
+  if(me===pick)saved(t,'پێکهاتە بەردەست نییە.')}catch(e){if(me===pick)saved(t,'بار نەکرا ('+e.message+')')}}
+function saved(t,m){const c=CLUBS.find(c=>c.name===t.displayName&&c.rows.length);if(!c)return msg(m);$('club').textContent+=' · '+c.formation+' (پاشەکەوتکراو)';draw(c.rows)}
+async function squad(lg,t,me){const box=$('squad');box.innerHTML='';if(!t.id||isNaN(t.id))return;box.innerHTML='<div class="loading">لیستی یاریزانان بار دەکرێت...</div>';
+ try{const d=await get(`${API}${lg}/teams/${t.id}/roster`);if(me!==pick)return;const l=d.athletes||[];if(!l.length)throw Error('empty');
+  box.innerHTML=`<h2 class="group-title">یاریزانانی ئەمساڵ</h2><div class="table-wrap"><table style="min-width:0"><thead><tr><th>ژمارە</th><th>ناو</th><th>شوێن</th></tr></thead><tbody>${l.map(p=>`<tr><td>${esc(p.jersey)}</td><td dir="auto">${esc(p.displayName)}</td><td>${esc(p.position?.abbreviation)}</td></tr>`).join('')}</tbody></table></div>`}
+ catch(e){if(me===pick)box.innerHTML='<div class="empty">لیستی یاریزانان بار نەکرا.</div>'}}
+async function league(lg){const me=++pick;$('clubs').innerHTML='';$('club').textContent='';$('squad').innerHTML='';msg('یانەیەک هەڵبژێرە.');
+ const own=CLUBS.filter(c=>c.league===lg&&c.rows.length),btn={};
+ own.forEach(c=>{const t={id:c.id,displayName:c.name};btn[c.name]={t,el:button('clubs',c.ku||c.name,()=>club(lg,btn[c.name].t))}});
+ btn[own[0]?.name]?.el.click();
+ try{const d=await get(`${API}${lg}/teams`);if($('leagues').querySelector('.active').dataset.lg!==lg)return;
+  d.sports[0].leagues[0].teams.map(x=>x.team).forEach(t=>{if(btn[t.displayName])btn[t.displayName].t=t;else button('clubs',t.displayName,()=>club(lg,t))})}
+ catch(e){}}
+LEAGUES.map(([id,n])=>{const b=button('leagues',n,()=>league(id));b.dataset.lg=id;return b})[0].click();
+</script></body></html>

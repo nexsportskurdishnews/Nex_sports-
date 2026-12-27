@@ -1,0 +1,5 @@
+سەرچاوەکان و تێبینییەکان
+- Match scores and standings: ESPN public site API endpoints.
+- Player portrait images: Wikimedia Commons; they require an internet connection.
+- Hero stadium photo: Unsplash image URL; it requires an internet connection.
+- Brand name, copy, colors and Telegram/social links: NEX SPORTS.
